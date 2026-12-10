@@ -8,7 +8,6 @@ tags:
 authors:
   - name: Kirk Long
     orcid: 0009-0003-8293-2185
-    equal-contrib: true
     affiliation: 1
 affiliations:
  - name: JILA, University of Colorado Boulder, USA
