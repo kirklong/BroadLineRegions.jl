@@ -11,15 +11,6 @@
 Markdown:
 [![DOI](https://joss.theoj.org/papers/10.21105/joss.11397/status.svg)](https://doi.org/10.21105/joss.11397)
 
-HTML:
-<a style="border-width:0" href="https://doi.org/10.21105/joss.11397">
-  <img src="https://joss.theoj.org/papers/10.21105/joss.11397/status.svg" alt="DOI badge" >
-</a>
-
-reStructuredText:
-.. image:: https://joss.theoj.org/papers/10.21105/joss.11397/status.svg
-   :target: https://doi.org/10.21105/joss.11397
-
 A fast and flexible toolkit for modeling the broad-line region (BLR) in Julia. 
 
 ![combinedGif](docs/src/mCombined.gif)
