@@ -8,7 +8,6 @@
 ![lifecycle](https://img.shields.io/badge/lifecycle-archived-red.svg)
 ![lifecycle](https://img.shields.io/badge/lifecycle-dormant-blue.svg)
 -->
-Markdown:
 [![DOI](https://joss.theoj.org/papers/10.21105/joss.11397/status.svg)](https://doi.org/10.21105/joss.11397)
 
 A fast and flexible toolkit for modeling the broad-line region (BLR) in Julia. 
