@@ -158,12 +158,12 @@ Returns a constant intensity value at all radii and azimuthal angles, rescaled b
     return I
 end    
 
-W(ϕ::Float64,κ::Float64) = 1/2+κ*cos(ϕ)
+@inline _cloud_weight(x, r, κ) = oftype(x, 0.5) + κ * (x / r)
 
 """
-    cloudIntensity(;r::Float64, ϕ::Float64, θₒ::Float64, ϕ₀::Float64, rot::Float64, i::Float64, κ::Float64=0.0, _...)
+    cloudIntensity(;r::Float64, ϕ::Float64, θₒ::Float64, ϕ₀::Float64, rot::Float64, i::Float64, κ::Float64=0.0, x=nothing, reflect::Bool=false, _...)
 
-Calculate the intensity of the cloud at radius `r` from the central mass and inclined at angle `i` (rad) over grid of azimuthal angles `ϕ` (rad) following Pancoast+ 2011 and 2014.
+Calculate the Pancoast+ 2014 intensity `0.5 + κ*x/r` from the final observer-frame position, with the observer at positive `x`.
 
 # Arguments
 - `r::Float64`: radius from central mass (in terms of r₍ₛ₎)
@@ -173,20 +173,20 @@ Calculate the intensity of the cloud at radius `r` from the central mass and inc
 - `rot::Float64`: rotation angle
 - `i::Float64`: inclination angle
 - `κ::Float64`: anisotropy parameter, ASCII alias=`kappa`.
+- `x`: optional cached observer-frame coordinate after reflection.
+- `reflect::Bool`: reflect across the midplane when reconstructing the position.
 
 # Returns
 - Intensity (arbitrary units) as a `Float64`
 """
-@validated callback function cloudIntensity(;r::Float64,ϕ::Float64,θₒ::Float64,ϕ₀::Float64,rot::Float64,i::Float64,κ::Float64=0.0, _...)
-    xyzSys = rotate3D_scalar(r,ϕ₀,i,rot,θₒ) #system coordinates xyz
-    ϕw = atan(xyzSys[2],xyzSys[1]) #angle between cloud and BH line of sight
-    I = W(ϕw,κ) #clouds don't have scaling -- the scaling is set by geometry itself, just whether they are on or off 
-    return I
+@validated callback function cloudIntensity(;r::Float64,ϕ::Float64,θₒ::Float64,ϕ₀::Float64,rot::Float64,i::Float64,κ::Float64=0.0,x=nothing,reflect::Bool=false, _...)
+    x = isnothing(x) ? rotate3D_scalar(r,ϕ₀,i,rot,θₒ,reflect)[1] : x
+    return _cloud_weight(x,r,κ)
 end
 
 """
     IϕCloudMask(;r::Float64, ϕ::Float64, θₒ::Float64, ϕ₀::Float64, rot::Float64, i::Float64, κ::Float64=0.0, 
-            ϕMin::Float64, ϕMax::Float64, overdense::Bool=false, _...)
+            ϕMin::Float64, ϕMax::Float64, overdense::Bool=false, x=nothing, reflect::Bool=false, _...)
 
 # Parameters
 - `ϕ::Float64`: Azimuthal angle(s), in radians, ASCII alias=`phi`.
@@ -199,7 +199,7 @@ end
 Calculates the intensity using `cloudIntensity` but with an extra layer of masking based on azimuthal angle `ϕ` and the specified range `[ϕMin, ϕMax]`. If `ϕ` is outside this range, the intensity is set to 0.0.
 If overdense is `true`, the intensity is multiplied by 2.0 to account for the "lost" cloud and thus preserve total intensity in the model.
 """
-@validated callback function IϕCloudMask(;r::Float64,ϕ::Float64,θₒ::Float64,ϕ₀::Float64,rot::Float64,i::Float64,κ::Float64=0.0,ϕMin::Float64,ϕMax::Float64,overdense::Bool=false, _...)
+@validated callback function IϕCloudMask(;r::Float64,ϕ::Float64,θₒ::Float64,ϕ₀::Float64,rot::Float64,i::Float64,κ::Float64=0.0,ϕMin::Float64,ϕMax::Float64,overdense::Bool=false,x=nothing,reflect::Bool=false, _...)
     if ϕ > π || ϕ < -π
         ϕ = atan(sin(ϕ),cos(ϕ))
     end
@@ -211,7 +211,7 @@ If overdense is `true`, the intensity is multiplied by 2.0 to account for the "l
     end
     I = 0.0
     if ϕ >= ϕMin && ϕ <= ϕMax
-        I = _kw_cloudIntensity(r=r,ϕ=ϕ,θₒ=θₒ,ϕ₀=ϕ₀,rot=rot,i=i,κ=κ)
+        I = _kw_cloudIntensity(r=r,ϕ=ϕ,θₒ=θₒ,ϕ₀=ϕ₀,rot=rot,i=i,κ=κ,x=x,reflect=reflect)
         if overdense
             I *= 2.0 #x2 to replace cloud "lost" 
         end

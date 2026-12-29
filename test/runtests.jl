@@ -129,6 +129,8 @@ end
 
     rng1 = MersenneTwister(123)
     mt = BLR.cloudModel(256; rng=rng1, args...)
+    @test any(p -> p.reflect, mt.rings)
+    @test all(p -> p.I ≈ 0.5 + args.κ * (p.x / p.r), mt.rings)
     rng2 = MersenneTwister(123)
     ϕ₀ = rand(rng2, 256) .* 2π
     θ = acos.(cos(args.θₒ) .+ (1 - cos(args.θₒ)) .* rand(rng2, 256).^args.γ)

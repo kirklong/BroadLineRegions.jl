@@ -421,7 +421,7 @@ end
 end
 
 # Per-cloud build: draw (ϕ₀, θ, rot, r, reflect) from the substream, then the deterministic geometry,
-# velocity and intensity. Intensity is either isotropic (`rescale`) or `cloudIntensity` W(ϕw,κ); the
+# velocity and intensity. Intensity is either isotropic (`rescale`) or the post-reflection `cloudIntensity`; the
 # velocity is either `vCircularCloud` (no draws) or `vCloudTurbulentEllipticalFlow` (consumes extra
 # normals/uniform for turbulence + elliptical/flow). `useCloudI`/`useTurbulent` are scalar flags, so
 # every thread takes the same branch (no warp divergence). Returns every ModelArrays column.
@@ -449,7 +449,6 @@ end
     sinrot, cosrot = sincos(rot)
     sinθ, cosθ = sincos(θ)
     x, y, z = _rt_rotate3_vector(r * cosϕ₀, r * sinϕ₀, zero(T), sini, cosi, sinrot, cosrot, sinθ, cosθ)
-    xPre = x                                   # pre-reflection x (cloudIntensity's ϕw uses the un-tilted frame)
 
     uref = _cloud_uniform(T, key0, key1, cloudInd, n); n += 1
     reflect = (z < -x * (cosi / sini)) && (uref > ξ)
@@ -464,7 +463,7 @@ end
 
     # intensity
     I = intensity === nothing ?
-        (useCloudI ? T(0.5) + κ * cos(atan(y, xPre)) : rescale) : T(intensity(point))
+        (useCloudI ? _cloud_weight(x, r, κ) : rescale) : T(intensity(point))
 
     # velocity
     vc = sqrt(rₛ / (2 * r))

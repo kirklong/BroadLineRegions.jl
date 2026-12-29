@@ -297,20 +297,11 @@ end
     @test count(isfinite, pl.binSums) == length(pl.binSums)
     @test isapprox(sum(filter(isfinite, pl.binSums)), Float64(N); rtol=1e-10)  # I=ΔA=1 -> Σ flux = N
 
-    # cloudIntensity (intensity=:cloud, κ): bit-matches host given identical draws
+    # Cloud anisotropy uses the final 3D position, including reflected clouds.
     κ = 0.4
     rmI = BLR.residentCloudModel(N, seed; params..., intensity=:cloud, κ=κ)
-    for p in 1:120
-        cidx = UInt32(p)
-        ϕ₀ = BLR._cloud_uniform(Float64, k0, k1, cidx, 0) * 2π
-        uθ = BLR._cloud_uniform(Float64, k0, k1, cidx, 1)
-        θ = acos(cos(params.θₒ) + (1 - cos(params.θₒ)) * uθ^params.γ)
-        rot = BLR._cloud_uniform(Float64, k0, k1, cidx, 2) * 2π
-        g, _ = BLR._cloud_gamma(Float64, k0, k1, cidx, 1 / params.β^2, 3)
-        r = params.rₛ + params.μ * params.F + params.μ * params.β^2 * (1 - params.F) * g
-        Iref = BLR.cloudIntensity(r=r, ϕ=0.0, θₒ=θ, ϕ₀=ϕ₀, rot=rot, i=params.i, κ=κ)
-        @test rmI.ma.I[p] == Iref
-    end
+    @test any(rmI.ma.reflect)
+    @test rmI.ma.I ≈ 0.5 .+ κ .* (rmI.ma.x ./ rmI.ma.r)
 
     # vCloudTurbulentEllipticalFlow (velocity=:turbulent): statistically equal to the host turbulent
     # model (two-sample KS on the LOS velocity); geometry still self-consistent.
